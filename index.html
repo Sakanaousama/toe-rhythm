@@ -1,0 +1,1424 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f6ee">
+  <title>腳趾節奏</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, "Microsoft JhengHei", "PingFang HK", sans-serif;
+      --ink: #253630;
+      --muted: #4c625a;
+      --paper: #f8f6ee;
+      --surface: #fffcf5;
+      --line: #d8ded0;
+      --green: #214d40;
+      --left: #27755f;
+      --left-bg: #c9ecd8;
+      --right: #ac4837;
+      --right-bg: #fad6c6;
+      --purple: #6744a1;
+      --purple-bg: #e8dafa;
+      --gold: #8c5b19;
+      --track: #e8eee3;
+      --focus: #7240b7;
+      --stroke: 2px;
+      --cue: 33px;
+      --cue-font: .94rem;
+      --foot: clamp(97px, 28vw, 141px);
+      --feet-zone: clamp(89px, 17vh, 121px);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 0; background: var(--paper); color: var(--ink); font-size: 1rem; line-height: 1.55; }
+    body.playing-screen { overflow: hidden; overscroll-behavior: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    body.large-cues { --cue: 41px; --cue-font: 1.04rem; --foot: clamp(111px, 31vw, 154px); }
+    body.high-contrast {
+      --ink: #111e18; --muted: #2f443b; --line: #6d7e70; --green: #10392c;
+      --left: #005640; --left-bg: #bdf4d6; --right: #8f2417; --right-bg: #ffd3be;
+      --purple: #482080; --purple-bg: #e6d0ff; --track: #e4eae2; --stroke: 3px;
+    }
+    body.hide-foot-labels .foot-name { display: none; }
+    [hidden] { display: none !important; }
+    button, select, input { font: inherit; }
+    button, select { touch-action: manipulation; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { line-height: 1.19; }
+    .screen { width: min(100%, 680px); margin-inline: auto; padding: 24px clamp(16px, 5vw, 38px) 32px; }
+    .page-head { margin: 24px 0 23px; }
+    .page-head h1 { font-size: clamp(1.9rem, 7vw, 2.65rem); }
+    .page-head p { color: var(--muted); margin-top: 8px; }
+    .button {
+      display: inline-flex; justify-content: center; align-items: center; gap: 9px; min-height: 50px;
+      border: 1px solid var(--line); border-radius: 13px; padding: 8px 15px;
+      background: var(--surface); color: var(--ink); font-weight: 720; text-align: center; text-decoration: none;
+    }
+    .button:hover:not(:disabled) { border-color: var(--green); background: #edf3e7; }
+    .button.primary { background: var(--green); color: #fffefa; border-color: var(--green); }
+    .button.primary:hover:not(:disabled) { background: #163d31; }
+    .button.back { padding-inline: 13px; }
+    .button.danger { color: var(--right); }
+    .icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
+    .home { max-width: 660px; }
+    .home-head { text-align: center; margin: 9px 0 19px; }
+    .home-head h1 { font-size: clamp(2.7rem, 10vw, 4.35rem); font-weight: 860; letter-spacing: .025em; color: var(--green); }
+    .home-head p { color: var(--muted); margin-top: 8px; font-size: clamp(.95rem, 3.8vw, 1.12rem); }
+    .home-illustration {
+      height: clamp(191px, 33vh, 270px); position: relative; isolation: isolate; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 24px; background: #e8efe1;
+    }
+    .home-illustration::before {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 125%, #f9f8eb 22%, transparent 71%), radial-gradient(#627c6938 1px, transparent 1px) 0 0 / 17px 17px;
+    }
+    .home-illustration::after {
+      content: ""; position: absolute; z-index: -1; width: 82%; height: 140%; left: 9%; top: 26%;
+      border-radius: 50%; border: 1px solid #7f9c806b; box-shadow: 0 0 0 15px #f5f7ea75, 0 0 0 16px #7f9c803d;
+    }
+    .hero-track { position: absolute; inset: 0 9%; display: grid; grid-template-columns: 1fr 1fr; }
+    .hero-slot { position: relative; display: grid; align-items: end; justify-items: center; }
+    .hero-slot::before { content: ""; position: absolute; top: 0; bottom: 30%; left: 50%; border-left: 1px dashed #6f877a70; }
+    .hero-slot .foot { width: clamp(102px, 27vw, 155px); margin-bottom: 4px; }
+    .hero-dot { position: absolute; top: 17%; left: calc(50% - 13px); width: 26px; height: 26px; border-radius: 50%; background: var(--left-bg); color: var(--left); border: var(--stroke) solid currentColor; box-shadow: 0 3px 0 #27755f25; }
+    .hero-dot::after { content: ""; position: absolute; top: 27%; left: 27%; width: 25%; height: 25%; border-radius: 50%; background: currentColor; opacity: .7; }
+    .hero-hold { position: absolute; top: 10%; left: calc(50% - 12px); width: 24px; height: 44px; border: var(--stroke) solid var(--right); border-radius: 8px; background: repeating-linear-gradient(0deg, var(--right-bg) 0 7px, #ffffff61 7px 9px), var(--right-bg); }
+    .hero-spread { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); color: var(--purple); border: var(--stroke) solid currentColor; background: var(--purple-bg); border-radius: 10px; font-size: 1.05rem; font-weight: 850; line-height: 1.2; padding: 0 7px 2px; }
+    .home-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 15px; }
+    .home-actions .button { padding-inline: 6px; white-space: nowrap; }
+    .home-actions .primary { grid-column: 1 / -1; min-height: 59px; font-size: 1.25rem; }
+    .home-progress { margin-top: 17px; padding: 15px 16px; }
+    .home-progress > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .home-progress h2 { font-size: 1.05rem; }
+    .home-progress p { color: var(--muted); font-size: .9rem; }
+    .progress-segments { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 10px 0; }
+    .progress-segments span { height: 6px; background: var(--line); border-radius: 9px; }
+    .progress-segments .filled { background: var(--left); }
+    .level-list, .settings-list { display: grid; gap: 11px; }
+    .level-card {
+      min-height: 86px; display: grid; grid-template-columns: 49px 1fr auto; gap: 12px; align-items: center;
+      width: 100%; padding: 11px 13px; text-align: left; color: var(--ink);
+    }
+    .level-card:not(:disabled):hover { border-color: var(--green); background: #f0f4e9; }
+    .level-card:disabled { background: #efefe6; }
+    .level-icon { display: grid; place-items: center; width: 47px; height: 47px; border-radius: 13px; color: var(--left); background: var(--left-bg); font-weight: 850; font-size: 1.12rem; }
+    .level-card:nth-child(2) .level-icon { color: var(--right); background: var(--right-bg); }
+    .level-card:nth-child(n+3) .level-icon { color: var(--purple); background: var(--purple-bg); }
+    .level-card:disabled .level-icon { color: var(--muted); background: #e0e4d7; }
+    .level-card strong, .level-card small { display: block; }
+    .level-card strong { font-size: 1.12rem; }
+    .level-card small, .level-detail { color: var(--muted); font-size: .85rem; }
+    .level-detail { text-align: right; }
+    .level-detail span { display: block; }
+    .stars { color: var(--gold); letter-spacing: .11em; }
+    .setting-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; min-height: 65px; padding: 9px 13px; }
+    .setting-row select { min-height: 48px; max-width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); padding: 2px 8px; }
+    .switch { display: grid; place-items: center; min-width: 55px; height: 48px; position: relative; }
+    .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .switch span { width: 47px; height: 26px; border-radius: 14px; border: 1px solid var(--muted); background: #e8ebe0; pointer-events: none; }
+    .switch span::before { content: ""; display: block; width: 18px; height: 18px; margin: 3px; border-radius: 50%; background: var(--muted); }
+    .switch input:checked + span { background: var(--green); border-color: var(--green); }
+    .switch input:checked + span::before { transform: translateX(20px); background: white; }
+    .switch input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .volume { display: flex; align-items: center; gap: 9px; }
+    .volume input { width: clamp(73px, 25vw, 154px); height: 48px; accent-color: var(--green); }
+    .volume output { min-width: 3ch; font-size: .9rem; }
+    .settings-end { margin-top: 18px; }
+    .how-tabs, .result-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .how-tabs button { padding-inline: 4px; }
+    .how-tabs [aria-pressed="true"] { color: white; background: var(--green); border-color: var(--green); }
+    .demo-info { margin: 12px 0; min-height: 3.1em; color: var(--muted); }
+    .instructions { padding: 16px; margin-top: 16px; }
+    .instructions h2 { font-size: 1.12rem; margin-bottom: 7px; }
+    .instructions p + p { margin-top: 8px; }
+    .key { display: inline-block; padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; font: inherit; font-size: .9em; }
+    body.playing-screen, .demo-field {
+      color-scheme: dark;
+      --paper: #120f12;
+      --surface: #231b22;
+      --ink: #fff0dc;
+      --muted: #d1bcb1;
+      --line: #674f53;
+      --green: #ffca84;
+      --left: #ffca83;
+      --left-bg: #4c3022;
+      --right: #ffa794;
+      --right-bg: #492a2a;
+      --purple: #dfc8ff;
+      --purple-bg: #412e59;
+      --focus: #ffcb87;
+      --track: #221a23;
+      --cue: 39px;
+    }
+    body.playing-screen.large-cues, .large-cues .demo-field { --cue: 47px; }
+    body.playing-screen.high-contrast, .high-contrast .demo-field {
+      --paper: #0c090c; --surface: #1a131a; --ink: #fff9f1; --muted: #f1dfd6; --line: #a48787;
+      --green: #ffe1a9; --left: #ffe1a9; --right: #ffc2b4; --purple: #ebd9ff; --track: #171119;
+    }
+    .playing-screen .button:hover:not(:disabled) { background: #32242e; }
+    .playing-screen .button.primary { color: #281819; }
+    .playing-screen .button.primary:hover:not(:disabled) { background: #ffe0ac; }
+    .playing-screen .overlay { background: #110c13b8; }
+    .game-screen {
+      display: flex; flex-direction: column; gap: 8px; width: min(100%, 650px); height: 100vh; height: 100dvh;
+      margin: 0 auto; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      overflow: hidden;
+    }
+    .game-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .game-title { font-size: clamp(1.11rem, 4.5vw, 1.5rem); }
+    .game-title:focus { outline: none; }
+    .game-mode { display: block; color: var(--muted); font-size: .79rem; }
+    .game-actions { display: flex; gap: 6px; }
+    .game-actions .button { min-height: 48px; min-width: 48px; padding-inline: 9px; }
+    .game-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .game-stats div { padding: 3px 5px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); text-align: center; }
+    .game-stats span { display: block; color: var(--muted); font-size: .75rem; line-height: 1.3; }
+    .game-stats strong { font-size: 1.13rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .follow-stats { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; color: var(--muted); font-size: .9rem; }
+    .follow-stats strong { color: var(--green); text-align: right; }
+    .progress-line { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    progress { flex: 1; width: 100%; height: 7px; appearance: none; border: 0; border-radius: 6px; overflow: hidden; background: var(--line); color: var(--left); }
+    progress::-webkit-progress-bar { background: var(--line); }
+    progress::-webkit-progress-value { background: var(--left); }
+    progress::-moz-progress-bar { background: var(--left); }
+    .playfield {
+      flex: 1; min-height: 0; position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--line); border-radius: 19px;
+      background: radial-gradient(ellipse at 25% 88%, #df9b573b, transparent 43%),
+        radial-gradient(ellipse at 75% 88%, #cc766d32, transparent 43%), linear-gradient(var(--track), #151018 72%, var(--track));
+      touch-action: none;
+    }
+    .demo-field { height: clamp(225px, 36vh, 285px); --feet-zone: 78px; --foot: 97px; }
+    .large-cues .demo-field { --feet-zone: 87px; --foot: 109px; }
+    .drop-space { position: absolute; inset: 0 0 var(--feet-zone); }
+    .lane { position: absolute; top: 0; bottom: 0; width: 34%; border-inline: 1px solid color-mix(in srgb, var(--line) 70%, transparent); transform: translateX(-50%); background: linear-gradient(180deg, #ffffff06, #edb47a10); }
+    .lane.left { left: 25%; }
+    .lane.right { left: 75%; }
+    .lane::after { content: ""; position: absolute; left: 50%; height: 100%; width: 1px; background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 15px); }
+    .landing-line { position: absolute; top: 100%; left: 8%; right: 8%; border-top: 1px dashed var(--line); }
+    .field-foot { position: absolute; top: calc(100% - 20px); transform: translateX(-50%); width: var(--foot); }
+    .field-foot.left { left: 25%; }
+    .field-foot.right { left: 75%; }
+    .foot { display: block; overflow: visible; }
+    .foot-name { font: 800 18px system-ui, sans-serif; text-anchor: middle; fill: var(--ink); }
+    .field-foot .foot-name { fill: #321b1b; }
+    .foot-art .outline { stroke: var(--sole); stroke-width: 2; stroke-linejoin: round; }
+    .high-contrast .foot-art .outline { stroke-width: 3; }
+    .toe { transform-box: view-box; }
+    .ring {
+      position: absolute; z-index: 3; top: 100%; width: calc(var(--cue) + 20px); aspect-ratio: 1; transform: translate(-50%, -50%);
+      border: var(--stroke) solid color-mix(in srgb, currentColor 58%, #241825); border-radius: 50%; pointer-events: none;
+      box-shadow: 0 0 0 1px #130c18, 0 0 18px color-mix(in srgb, currentColor 20%, transparent);
+    }
+    .ring.left { left: 25%; color: var(--left); }
+    .ring.right { left: 75%; color: var(--right); }
+    .ring[data-action] { border-color: currentColor; box-shadow: 0 0 0 1px #130c18, 0 0 24px color-mix(in srgb, currentColor 47%, transparent); }
+    .ring[data-action="spread"] { border-style: double; border-width: 4px; color: var(--purple); }
+    .ring[data-pressed] { outline: 2px dashed currentColor; outline-offset: 4px; }
+    .ring-progress { display: none; position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); overflow: visible; fill: none; }
+    .ring[data-hold] .ring-progress { display: block; }
+    .ring-progress circle { stroke: currentColor; stroke-width: 2; opacity: .3; }
+    .ring-progress .hold-arc { stroke-width: 5; stroke-linecap: round; opacity: 1; }
+    .cue-layer { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+    .cue { position: absolute; left: 25%; top: 0; width: 0; height: 0; --cue-color: var(--left); --cue-fill: var(--left-bg); }
+    .cue.right { left: 75%; --cue-color: var(--right); --cue-fill: var(--right-bg); }
+    .cue.both { left: 50%; --cue-color: var(--purple); --cue-fill: var(--purple-bg); }
+    .cue-shape { position: absolute; left: 0; bottom: 0; transform: translate(-50%, 50%); width: var(--cue); height: var(--cue); color: var(--cue-color); border: var(--stroke) solid currentColor; }
+    .cue-shape.dot {
+      border-radius: 50%; background: radial-gradient(circle at 37% 31%, #fff4e1, currentColor 48%, var(--cue-fill) 100%);
+      box-shadow: 0 0 18px color-mix(in srgb, currentColor 55%, transparent);
+    }
+    .cue-shape.hold {
+      bottom: calc(var(--cue) * -.5); transform: translateX(-50%); border-radius: 13px;
+      background: repeating-linear-gradient(0deg, transparent 0 12px, #fff6e715 12px 14px),
+        linear-gradient(color-mix(in srgb, currentColor 17%, var(--cue-fill)), color-mix(in srgb, currentColor 58%, var(--cue-fill)));
+      box-shadow: 0 0 22px color-mix(in srgb, currentColor 30%, transparent);
+    }
+    .hold-head {
+      position: absolute; display: grid; place-items: center; inset: auto -1px -1px; height: calc(var(--cue) - 3px);
+      border-radius: 10px; background: linear-gradient(#fff0db, var(--cue-color)); color: #321b1b; font-size: var(--cue-font); font-weight: 850;
+    }
+    .cue-shape.spread {
+      display: grid; align-items: center; width: var(--spread-width); min-width: 100px; border-radius: 12px;
+      background: linear-gradient(#614883, var(--cue-fill)); box-shadow: 0 0 18px #be91fa50;
+      text-align: center; font-weight: 850; font-size: var(--cue-font); letter-spacing: .02em;
+    }
+    .spread-arrow { position: absolute; font-size: 1.25rem; line-height: 1; top: 50%; transform: translateY(-50%); }
+    .spread-arrow:first-child { left: 8px; }
+    .spread-arrow:last-child { right: 8px; }
+    .cue-label { position: absolute; bottom: calc(var(--cue) * .5 + 5px); left: 0; transform: translateX(-50%); width: max-content; max-width: 45vw; padding: 2px 7px; border-radius: 6px; color: var(--cue-color); background: var(--surface); font-size: var(--cue-font); font-weight: 780; line-height: 1.4; }
+    .hold + .cue-label { bottom: calc(var(--cue) * .5 + 4px); border: 1px solid color-mix(in srgb, var(--cue-color) 52%, transparent); }
+    .action-banner { position: absolute; z-index: 4; bottom: 6px; left: 50%; transform: translateX(-50%); max-width: 95%; text-align: center; color: var(--left); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 2px 11px; font-size: calc(var(--cue-font) + .16rem); font-weight: 800; white-space: nowrap; pointer-events: none; }
+    .action-banner[data-lane="right"] { color: var(--right); }
+    .action-banner[data-lane="both"] { color: var(--purple); }
+    .judgement { position: absolute; z-index: 4; top: calc(100% + 27px); transform: translateX(-50%); color: var(--green); background: var(--surface); border: 1px solid currentColor; border-radius: 9px; padding: 1px 6px; font-size: .83rem; font-weight: 810; white-space: nowrap; pointer-events: none; }
+    .judgement.left { left: 25%; }
+    .judgement.right { left: 75%; }
+    .judgement.both { left: 50%; top: calc(100% - 45px); }
+    .judgement[data-kind="Miss"] { color: var(--right); }
+    .judgement[data-kind="Good"] { color: var(--purple); }
+    .play-controls { display: grid; grid-template-columns: 1fr 1.23fr 1fr; gap: 6px; }
+    .play-controls .button { min-height: 53px; padding-inline: 3px; font-size: .92rem; touch-action: none; }
+    .playing-screen .play-controls .button.left { color: var(--left); background: var(--left-bg); }
+    .playing-screen .play-controls .button.right { color: var(--right); background: var(--right-bg); }
+    .playing-screen .play-controls .button.both { color: var(--purple); background: var(--purple-bg); }
+    .play-controls .button[data-pressed] { outline: 2px solid currentColor; outline-offset: -4px; }
+    .play-tip { text-align: center; color: var(--muted); font-size: .87rem; padding: 3px 0 1px; }
+    .countdown { position: absolute; z-index: 5; top: 34%; left: 50%; transform: translate(-50%, -50%); min-width: 76px; text-align: center; color: var(--green); background: var(--surface); border: 2px solid var(--line); border-radius: 17px; font-size: 2.5rem; line-height: 1.4; font-weight: 850; pointer-events: none; }
+    .gentle-motion :is(.ring, .cue-shape) { box-shadow: none; }
+    .overlay { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 14px; background: #142b2499; }
+    .dialog {
+      width: min(100%, 390px); max-height: 100%; overflow: auto; border-radius: 21px;
+      padding: clamp(16px, 5vw, 25px); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 32px #14382d35;
+    }
+    .dialog h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    .dialog p { margin-bottom: 13px; color: var(--muted); }
+    .dialog-buttons { display: grid; gap: 8px; }
+    .tutorial-symbol { display: grid; place-items: center; min-height: 44px; margin: 12px 0; border: var(--stroke) solid currentColor; border-radius: 12px; background: var(--purple-bg); color: var(--purple); font-weight: 800; }
+    .tutorial-symbol.hold { background: var(--left-bg); color: var(--left); border-style: double; }
+    .results-card { padding: 20px 15px; text-align: center; }
+    .results-card .stars { display: block; font-size: 2.65rem; line-height: 1.3; margin-bottom: 6px; }
+    .results-card h2 { font-size: 1.4rem; }
+    .results-card p { color: var(--muted); margin-top: 6px; }
+    .result-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); gap: 8px; margin-top: 15px; }
+    .result-metrics.scored { grid-template-columns: repeat(3, 1fr); }
+    .result-metrics div { border-radius: 10px; border: 1px solid var(--line); padding: 6px 2px; }
+    .result-metrics span { display: block; color: var(--muted); font-size: .84rem; }
+    .result-metrics strong { font-variant-numeric: tabular-nums; font-size: 1.14rem; }
+    .rest-note { margin: 14px 0; color: var(--muted); }
+    .result-actions .button { padding-inline: 4px; }
+    .result-actions.no-next { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (max-height: 620px) {
+      .game-screen { gap: 4px; --feet-zone: 76px; --foot: 96px; }
+      .large-cues .game-screen { --feet-zone: 84px; --foot: 108px; }
+    }
+    @media (max-width: 380px) {
+      .level-card { gap: 8px; grid-template-columns: 42px 1fr auto; padding-inline: 9px; }
+      .level-icon { width: 40px; height: 42px; }
+      .level-detail { font-size: .77rem; }
+    }
+  </style>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3m-3 4v2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  </svg>
+  <main id="app">
+    <section id="home" class="screen home" aria-labelledby="home-title">
+      <header class="home-head">
+        <h1 id="home-title" tabindex="-1">腳趾節奏</h1>
+        <p>睇住拍子，用自己嘅腳趾跟住做。</p>
+      </header>
+      <div class="home-illustration" aria-hidden="true">
+        <div class="hero-track">
+          <div class="hero-slot"><span class="hero-dot"></span><div data-foot="left"></div></div>
+          <div class="hero-slot"><span class="hero-hold"></span><div data-foot="right"></div></div>
+        </div>
+        <span class="hero-spread">‹&nbsp; ›</span>
+      </div>
+      <nav class="home-actions" aria-label="主頁選單">
+        <button type="button" class="button primary" id="start-game"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>開始遊戲</button>
+        <button type="button" class="button" data-go="levels">揀關卡</button>
+        <button type="button" class="button" data-go="settings">設定</button>
+        <button type="button" class="button" data-go="howto">玩法說明</button>
+      </nav>
+      <div class="panel home-progress">
+        <div><h2>遊戲進度</h2><p id="home-cleared"></p></div>
+        <div id="home-segments" class="progress-segments" aria-hidden="true"></div>
+        <p id="home-best"></p>
+      </div>
+    </section>
+
+    <section id="howto" class="screen" aria-labelledby="howto-title" hidden>
+      <button type="button" class="button back" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>返主頁</button>
+      <header class="page-head"><h1 id="howto-title" tabindex="-1">玩法說明</h1><p>提示落到圓圈嗰刻，就跟畫面做。</p></header>
+      <div class="how-tabs" aria-label="動作示範">
+        <button type="button" class="button" data-demo="dot" aria-pressed="true">● 屈一下</button>
+        <button type="button" class="button" data-demo="hold" aria-pressed="false">▥ 屈住</button>
+        <button type="button" class="button" data-demo="spread" aria-pressed="false">↔ 擘開</button>
+      </div>
+      <p class="demo-info" id="demo-info"></p>
+      <div id="demo-field" class="playfield demo-field" aria-hidden="true"></div>
+      <div class="panel instructions">
+        <h2>跟住做同計分</h2>
+        <p>跟住做模式只需要郁腳趾。計分模式會按你撳掣嘅時間計分。</p>
+        <p>手機撳畫面左邊或右邊。長條要撳住，闊紫色提示就同時撳兩邊，或者撳紫色掣。</p>
+        <p>鍵盤用 <kbd class="key">A</kbd>／<kbd class="key">←</kbd> 同 <kbd class="key">L</kbd>／<kbd class="key">→</kbd>。兩腳擘開用空白鍵，或者同時撳 <kbd class="key">A</kbd> 同 <kbd class="key">L</kbd>。</p>
+      </div>
+      <div class="panel instructions"><h2>玩得舒服</h2><p>坐穩先玩。如果除咗襪易郁啲，可以先除襪。腳趾有抽筋嘅感覺就停低休息。</p></div>
+    </section>
+
+    <section id="levels" class="screen" aria-labelledby="levels-title" hidden>
+      <button type="button" class="button back" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>返主頁</button>
+      <header class="page-head"><h1 id="levels-title" tabindex="-1">揀關卡</h1><p>玩完整關，就可以開下一關。</p></header>
+      <div class="level-list" id="level-list"></div>
+    </section>
+
+    <section id="settings" class="screen" aria-labelledby="settings-title" hidden>
+      <button type="button" class="button back" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>返主頁</button>
+      <header class="page-head"><h1 id="settings-title" tabindex="-1">設定</h1></header>
+      <div id="settings-list" class="settings-list"></div>
+      <div class="settings-end"><button type="button" class="button danger" id="reset-progress">重置進度</button></div>
+      <p class="sr-only" aria-live="polite" id="settings-status"></p>
+    </section>
+
+    <section id="game" class="game-screen" aria-labelledby="game-title" hidden>
+      <header class="game-head">
+        <div><span class="game-mode" id="game-mode"></span><h1 id="game-title" class="game-title" tabindex="-1"></h1></div>
+        <div class="game-actions">
+          <button type="button" class="button" id="finish-bonus" hidden>完成挑戰</button>
+          <button type="button" class="button" id="pause-game" aria-label="暫停"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+        </div>
+      </header>
+      <div id="game-stats" class="game-stats" hidden>
+        <div><span>分數</span><strong id="score">0</strong></div>
+        <div><span>連擊</span><strong id="combo">0</strong></div>
+        <div><span>準確率</span><strong id="accuracy">—</strong></div>
+      </div>
+      <div id="follow-stats" class="follow-stats"><span id="cue-count"></span><strong id="encouragement">慢慢跟住做</strong></div>
+      <div class="progress-line"><progress id="progress" max="1" value="0" aria-label="關卡進度"></progress><span id="game-time"></span><span id="game-tempo"></span></div>
+      <div id="playfield" class="playfield" aria-hidden="true"></div>
+      <div id="play-controls" class="play-controls" hidden>
+        <button type="button" class="button left" data-strike="left" aria-label="左腳屈曲">左腳屈曲</button>
+        <button type="button" class="button both" data-strike="both" aria-label="兩腳擘開">↔ 兩腳擘開</button>
+        <button type="button" class="button right" data-strike="right" aria-label="右腳屈曲">右腳屈曲</button>
+      </div>
+      <p id="play-tip" class="play-tip">提示到圓圈，就郁一郁腳趾。</p>
+    </section>
+
+    <section id="results" class="screen" aria-labelledby="results-title" hidden>
+      <button type="button" class="button back" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>返主頁</button>
+      <header class="page-head"><h1 id="results-title" tabindex="-1"></h1><p id="result-level"></p></header>
+      <div class="panel results-card">
+        <span class="stars" id="result-stars"></span>
+        <h2 id="result-message"></h2>
+        <p id="result-unlock" hidden></p>
+        <div id="result-metrics" class="result-metrics"></div>
+      </div>
+      <p id="rest-note" class="rest-note"></p>
+      <div class="result-actions" id="result-actions">
+        <button type="button" class="button primary" id="next-level">下一關</button>
+        <button type="button" class="button" id="replay">再玩一次</button>
+        <button type="button" class="button" data-go="levels">揀關卡</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+      <h2 id="dialog-title" tabindex="-1"></h2>
+      <div class="tutorial-symbol" id="dialog-symbol" hidden></div>
+      <p id="dialog-description"></p>
+      <div class="dialog-buttons" id="dialog-buttons"></div>
+    </section>
+  </div>
+
+  <script>
+    'use strict';
+
+    // CONFIG — levels, settings defaults, chart patterns, timing, scoring, and synthesis.
+    // Patterns are eight beats long. [beat, side, hold beats] means a hold.
+    // Leave out hold beats for a dot. 'B' spans both lanes for a spread.
+    const CONFIG = {
+      storage: { settings: 'toe-rhythm.settings.v1', progress: 'toe-rhythm.progress.v1' },
+      defaults: {
+        mode: 'follow', speed: 1, music: true, effects: true, volume: 55, vibration: false,
+        cueSize: 'standard', contrast: false, reduced: false, labels: true, rest: 'level'
+      },
+      settings: [
+        ['mode', '模式', [['follow', '跟住做'], ['score', '計分']]],
+        ['speed', '速度', [[0.75, '0.75×'], [1, '1×'], [1.25, '1.25×']]],
+        ['music', '音樂', 'toggle'], ['effects', '音效', 'toggle'], ['volume', '音量', 'range'],
+        ['vibration', '震動', 'toggle'], ['cueSize', '提示大小', [['standard', '標準'], ['large', '大']]],
+        ['contrast', '高對比模式', 'toggle'], ['reduced', '減少動畫', 'toggle'], ['labels', '左右腳標籤', 'toggle'],
+        ['rest', '休息提醒', [['off', '關'], ['level', '每關後'], ['timed', '每 2 分鐘']]]
+      ],
+      timing: {
+        countdown: 3, fall: 2.3, tail: 0.55, perfect: 0.145, good: 0.285, firstPerfect: 0.19, firstGood: 0.34,
+        chord: 0.105, release: 0.12, frameCap: 0.15, chartAhead: 5, retire: 2, rest: 120, vibrate: 24,
+        cuePose: 0.39, poseIn: 0.095, poseOut: 0.15, poseLead: 0.03, feedback: 0.65, resumeHold: 0.4,
+        demoLoop: 6, demoFirst: 1.8, demoSecond: 3.8, demoHold: 2
+      },
+      scoring: { perfect: 1000, good: 650, holdPerSecond: 340, goodWeight: 0.65, twoStars: 0.55, threeStars: 0.85 },
+      audio: {
+        ahead: 0.12, lead: 0.012, master: 0.53, attack: 0.012, floor: 0.0001,
+        pulse: [65.41, 0.15, 0.14, 'sine'], beat: [130.81, 0.11, 0.065, 'sine'],
+        melody: [261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 329.63],
+        melodyShape: [0.33, 0.06, 'sine'],
+        sounds: {
+          left: [[440, 0.20, 0.24, 'sine']], right: [[523.25, 0.20, 0.22, 'sine']],
+          hold: [[349.23, 0.32, 0.22, 'sine'], [523.25, 0.25, 0.09, 'sine']],
+          tail: [[587.33, 0.23, 0.18, 'sine']], spread: [[392, 0.32, 0.18, 'sine'], [587.33, 0.31, 0.14, 'sine']],
+          miss: [[207.65, 0.17, 0.085, 'sine']], count: [[329.63, 0.13, 0.14, 'sine']], go: [[523.25, 0.20, 0.14, 'sine']]
+        }
+      },
+      levels: [
+        { title: '左右屈曲', brief: '圓點・慢慢分清左右', bpm: 60, blocks: 9, seed: 107,
+          intro: [0, 1, 2], pool: [1, 2, 3, 4], outro: 5, patterns: [
+            [[1,'L'], [3,'R'], [5,'L'], [7,'R']], [[0,'L'], [2,'R'], [4,'L'], [6,'R']],
+            [[0,'L'], [2,'L'], [4,'R'], [6,'R']], [[0,'L'], [2,'R'], [3,'R'], [5,'L'], [6,'R']],
+            [[0,'L'], [1,'L'], [3,'R'], [5,'R'], [7,'L']], [[0,'R'], [2,'L'], [4,'R'], [6,'L'], [7,'R']]
+          ] },
+        { title: '屈住唔好放', brief: '圓點同長條・練習保持', bpm: 70, blocks: 10, seed: 217,
+          intro: [0, 1, 2], pool: [2, 3, 4, 5], outro: 6, tutorial: 'hold', patterns: [
+            [[1,'L',1], [4,'R'], [6,'R',1]], [[0,'L'], [2,'R',2], [5,'L'], [7,'R']],
+            [[0,'L',2], [3,'R'], [5,'R',2]], [[0,'R',3], [4,'L'], [6,'R']],
+            [[0,'L'], [1,'R'], [3,'L',2], [6,'R']], [[0,'R'], [2,'L',4], [7,'R']],
+            [[0,'R',4], [5,'L'], [7,'R']]
+          ] },
+        { title: '兩腳擘開', brief: '圓點、紫色闊條同短暫屈住', bpm: 75, blocks: 11, seed: 331,
+          intro: [0, 1], pool: [1, 2, 3, 4, 5], outro: 6, tutorial: 'spread', patterns: [
+            [[1,'B'], [3,'L'], [5,'R'], [7,'B']], [[0,'L'], [2,'B'], [4,'R'], [6,'L'], [7,'B']],
+            [[0,'R'], [2,'L'], [3,'B'], [5,'R',1], [7,'L']], [[0,'B'], [2,'R'], [4,'L'], [6,'B']],
+            [[0,'R',2], [3,'B'], [5,'L'], [7,'R']], [[0,'L'], [1,'R'], [3,'B'], [5,'B'], [7,'L']],
+            [[0,'R'], [2,'L'], [4,'B'], [6,'R'], [7,'B']]
+          ] },
+        { title: '全部一齊', brief: '三種提示・拍子逐漸加快', bpm: 85, blocks: 13, seed: 419,
+          tempoEvery: 16, tempoStep: 2, tempoCap: 101, intro: [0, 1], pool: [1, 2, 3, 4, 5, 6], outro: 7, patterns: [
+            [[1,'L'], [2,'R'], [4,'B'], [6,'L',1]], [[0,'R',2], [3,'L'], [4,'B'], [6,'R'], [7,'L']],
+            [[0,'L'], [1,'R'], [3,'L',2], [6,'B']], [[0,'B'], [2,'R'], [3,'L'], [5,'R',2]],
+            [[0,'L',3], [1,'R'], [4,'B'], [6,'R'], [7,'L']], [[0,'B'], [1,'L'], [3,'B'], [5,'L',1], [7,'R']],
+            [[0,'R',2], [1,'L'], [3,'B'], [5,'R'], [6,'L',1]], [[0,'L'], [1,'R'], [2,'B'], [4,'R',2], [7,'B']]
+          ] },
+        { title: '加速挑戰', brief: '無限挑戰・想停隨時停', bpm: 92, blocks: Infinity, seed: 509,
+          tempoEvery: 16, tempoStep: 3, tempoTaperAfter: 8, intro: [0], pool: [0, 1, 2, 3, 4, 5], patterns: [
+            [[1,'L'], [2,'R'], [4,'B'], [6,'R',1]], [[0,'B'], [2,'L',2], [3,'R'], [5,'B'], [7,'L']],
+            [[0,'R'], [1,'R'], [2,'L'], [4,'R',2], [7,'B']], [[0,'L',3], [1,'R'], [4,'B'], [6,'R'], [7,'L']],
+            [[0,'R'], [1,'B'], [3,'L'], [4,'B'], [6,'R',1]], [[0,'L'], [2,'R',2], [5,'B'], [6,'L'], [7,'R']]
+          ] }
+      ],
+      beatsPerBlock: 8
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const labels = { left: '左腳屈曲', right: '右腳屈曲', hold: '屈住唔好放', spread: '兩腳擘開' };
+    const sides = ['left', 'right', 'both'];
+    const timeLabel = (seconds) => {
+      const whole = Math.floor(Math.max(0, seconds));
+      return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+    };
+    const numberLabel = new Intl.NumberFormat('zh-HK');
+    const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+    // STORAGE — tolerate restricted file storage and validate persisted settings.
+    function readStorage(key) {
+      try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+    }
+    function writeStorage(key, data) {
+      try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* Play remains available. */ }
+    }
+    function loadSettings() {
+      const saved = readStorage(CONFIG.storage.settings) || {};
+      const values = { ...CONFIG.defaults };
+      for (const [key, , control] of CONFIG.settings) {
+        const value = saved[key];
+        if (Array.isArray(control) && control.some(([option]) => option === value)) values[key] = value;
+        if (control === 'toggle' && typeof value === 'boolean') values[key] = value;
+        if (control === 'range' && Number.isFinite(value)) values[key] = Math.max(0, Math.min(100, value));
+      }
+      return values;
+    }
+    function loadProgress() {
+      const saved = readStorage(CONFIG.storage.progress);
+      return CONFIG.levels.map((_, index) => {
+        const entry = Array.isArray(saved) ? saved[index] : null;
+        const stat = (key) => Number.isFinite(entry?.[key]) ? Math.max(0, entry[key]) : 0;
+        return {
+          cleared: entry?.cleared === true, score: stat('score'), stars: Math.min(3, stat('stars')),
+          followStars: Math.min(3, stat('followStars')), time: stat('time')
+        };
+      });
+    }
+    const settings = loadSettings();
+    let records = loadProgress();
+    const unlocked = (index) => records.slice(0, index).every((record) => record.cleared);
+
+    // AUDIO — Web Audio clock, oscillator voices and a short scheduling horizon.
+    const audio = {
+      context: null, master: null, voices: new Set(), available: true,
+      unlock() {
+        if (!this.available) return;
+        try {
+          if (!this.context) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.context = new AudioContext();
+            this.master = this.context.createGain();
+            this.setVolume();
+            this.master.connect(this.context.destination);
+          }
+          if (this.context.state !== 'running') this.context.resume().catch(() => {});
+        } catch { this.available = false; }
+      },
+      setVolume() {
+        if (this.master) this.master.gain.setTargetAtTime(settings.volume / 100 * CONFIG.audio.master, this.context.currentTime, CONFIG.audio.attack);
+      },
+      tone(at, [frequency, duration, gain, type]) {
+        if (this.context?.state !== 'running') return;
+        const start = Math.max(this.context.currentTime, at);
+        const node = this.context.createOscillator();
+        const envelope = this.context.createGain();
+        node.type = type;
+        node.frequency.value = frequency;
+        envelope.gain.setValueAtTime(CONFIG.audio.floor, start);
+        envelope.gain.exponentialRampToValueAtTime(gain, start + CONFIG.audio.attack);
+        envelope.gain.exponentialRampToValueAtTime(CONFIG.audio.floor, start + duration);
+        node.connect(envelope).connect(this.master);
+        this.voices.add(node);
+        node.onended = () => {
+          this.voices.delete(node);
+          node.disconnect();
+          envelope.disconnect();
+        };
+        node.start(start);
+        node.stop(start + duration);
+      },
+      effect(key, at = this.context?.currentTime) {
+        if (settings.effects) for (const voice of CONFIG.audio.sounds[key]) this.tone(at, voice);
+      },
+      beat(beat, at) {
+        if (!settings.music) return;
+        const cfg = CONFIG.audio;
+        this.tone(at, beat % 4 === 0 ? cfg.pulse : cfg.beat);
+        if (beat % 2 === 0) this.tone(at, [cfg.melody[(beat / 2) % cfg.melody.length], ...cfg.melodyShape]);
+      },
+      stop() {
+        for (const voice of this.voices) if (this.context) voice.stop(this.context.currentTime);
+        this.voices.clear();
+      },
+      schedule(run, now) {
+        if (this.context?.state !== 'running') return;
+        const lower = now - CONFIG.audio.lead;
+        const upper = now + CONFIG.audio.ahead;
+        for (const event of run.chart.audio) {
+          if (event.time > upper) break;
+          if (event.time < lower || event.time <= run.audioThrough) continue;
+          const at = run.clock.origin + event.time;
+          if (event.beat === undefined) this.effect(event.sound, at);
+          else this.beat(event.beat, at);
+        }
+        run.audioThrough = Math.max(run.audioThrough, upper);
+      }
+    };
+
+    // CHART generation — seeded eight-beat phrases, with beat-to-time tempo mapping.
+    function seeded(seed) {
+      let state = seed >>> 0;
+      return () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return state / 4294967296;
+      };
+    }
+    function bpmAt(level, beat) {
+      if (!level.tempoEvery) return level.bpm;
+      const segment = Math.floor(beat / level.tempoEvery);
+      const taper = level.tempoTaperAfter;
+      // Keep endless tempo rising, with smaller increases after the opening ramp.
+      const steps = taper && segment > taper ? taper * (1 + Math.log(segment / taper)) : segment;
+      return Math.min(level.tempoCap ?? Infinity, level.bpm + steps * level.tempoStep);
+    }
+    function newChart(level, speed) {
+      const audioEvents = [];
+      for (let count = CONFIG.timing.countdown; count > 0; count--) audioEvents.push({ time: -count, sound: 'count' });
+      audioEvents.push({ time: 0, sound: 'go' });
+      return {
+        level, speed, rng: seeded(level.seed), block: 0, time: 0, end: Infinity, total: 0, id: 0,
+        lastPattern: -1, notes: [], beats: [], audio: audioEvents
+      };
+    }
+    function extendChart(chart, through) {
+      const { level, speed } = chart;
+      const size = CONFIG.beatsPerBlock;
+      while (chart.time <= through && chart.block < level.blocks) {
+        const firstBeat = chart.block * size;
+        const times = [chart.time];
+        const blockAudio = [];
+        for (let offset = 0; offset < size; offset++) {
+          const beat = firstBeat + offset;
+          const bpm = bpmAt(level, beat) * speed;
+          chart.beats.push({ time: times[offset], bpm, phase: beat % (level.tempoEvery || size) });
+          blockAudio.push({ time: times[offset], beat });
+          times.push(times[offset] + 60 / bpm);
+        }
+        const choices = level.pool.filter((pattern) => pattern !== chart.lastPattern);
+        const isEnding = chart.block === level.blocks - 1;
+        const fixed = isEnding ? level.outro : level.intro[chart.block];
+        const pattern = fixed ?? choices[Math.floor(chart.rng() * choices.length)];
+        const mirror = fixed === undefined && chart.rng() < 0.5;
+        for (const [offset, side, hold] of level.patterns[pattern]) {
+          const lane = side === 'B' ? 'both' : ((side === 'L') !== mirror ? 'left' : 'right');
+          const type = hold ? 'hold' : (lane === 'both' ? 'spread' : 'dot');
+          const time = times[offset];
+          const end = times[offset + (hold || 0)];
+          const fall = CONFIG.timing.fall * level.bpm / (bpmAt(level, firstBeat + offset) * speed);
+          chart.notes.push({ id: chart.id++, lane, type, time, end, fall, status: 'ready', landed: false });
+          blockAudio.push({ time, sound: type === 'dot' ? lane : type });
+          if (hold) blockAudio.push({ time: end, sound: 'tail' });
+        }
+        chart.audio.push(...blockAudio.sort((a, b) => a.time - b.time));
+        chart.total = chart.id;
+        chart.lastPattern = pattern;
+        chart.time = times[size];
+        chart.block++;
+      }
+      if (chart.block === level.blocks) chart.end = chart.time + CONFIG.timing.tail / speed;
+    }
+
+    // GAME LOOP — render and judge against song time, never against a frame count.
+    let state = 'home';
+    let run = null;
+    let lastResult = null;
+    let restTime = 0;
+    let frameAt = performance.now();
+    const activeState = () => state === 'playing' || state === 'countdown';
+    const bonusIndex = CONFIG.levels.length - 1;
+
+    function clockSample() {
+      if (audio.context?.state === 'running') return { type: 'audio', now: audio.context.currentTime };
+      return { type: 'wall', now: performance.now() / 1000 };
+    }
+    function anchorClock(session, includeCurrent = false) {
+      const sample = clockSample();
+      session.clock = { type: sample.type, origin: sample.now - session.now };
+      session.audioThrough = session.now - (includeCurrent ? CONFIG.audio.lead : 0);
+    }
+    function songTime(session) {
+      const sample = clockSample();
+      if (sample.type !== session.clock.type) anchorClock(session, session.now === -CONFIG.timing.countdown);
+      return Math.max(session.now, sample.now - session.clock.origin);
+    }
+    function openLevel(index, { tutorial = true } = {}) {
+      if (!unlocked(index)) return;
+      audio.stop();
+      clearInput();
+      resetField(gameField);
+      const level = CONFIG.levels[index];
+      const chart = newChart(level, settings.speed);
+      const bonus = index === bonusIndex;
+      extendChart(chart, bonus ? CONFIG.timing.chartAhead : Infinity);
+      run = {
+        index, bonus, level, chart, mode: settings.mode, speed: settings.speed,
+        now: -CONFIG.timing.countdown, clock: null, audioThrough: -Infinity, bpm: level.bpm * settings.speed,
+        hits: { Perfect: 0, Good: 0, Miss: 0 }, score: 0, combo: 0, maxCombo: 0,
+        seen: 0, holding: {}, feedback: {}, frozen: false
+      };
+      $('game-title').textContent = level.title;
+      $('game-mode').textContent = run.mode === 'score' ? '計分模式' : '跟住做模式';
+      $('game-stats').hidden = run.mode !== 'score';
+      $('follow-stats').hidden = run.mode !== 'follow';
+      $('play-controls').hidden = run.mode !== 'score';
+      $('play-tip').hidden = run.mode !== 'follow';
+      $('finish-bonus').hidden = !bonus;
+      $('finish-bonus').disabled = true;
+      setScreen('countdown');
+      renderRun();
+      if (tutorial && level.tutorial) {
+        const hold = level.tutorial === 'hold';
+        run.frozen = true;
+        showDialog({
+          title: '新動作',
+          symbol: hold ? '▥　屈住唔好放' : '‹　兩腳擘開　›',
+          hold,
+          message: hold ? '長條一到圓圈就屈住腳趾。等圓圈填滿、條尾過咗先放。' : '紫色提示一到圓圈，就同時擘開兩隻腳嘅腳趾。',
+          buttons: [['開始呢關', startCountdown, 'primary'], ['揀關卡', () => navigate('levels')], ['返主頁', () => navigate('home')]]
+        });
+      } else {
+        startCountdown();
+      }
+    }
+    function startCountdown() {
+      audio.unlock();
+      hideDialog();
+      run.frozen = false;
+      anchorClock(run, true);
+      $('game-title').focus({ preventScroll: true });
+      audio.schedule(run, run.now);
+    }
+    function tickRun() {
+      if (!run || run.frozen) return;
+      const session = run;
+      const previous = session.now;
+      session.now = Math.min(songTime(session), session.chart.end);
+      const delta = Math.max(0, session.now) - Math.max(0, previous);
+      if (settings.rest === 'timed') restTime += delta;
+      extendChart(session.chart, session.now + CONFIG.timing.chartAhead);
+      audio.schedule(session, session.now);
+      if (session.now >= 0 && state === 'countdown') {
+        state = 'playing';
+        $('finish-bonus').disabled = false;
+      }
+      for (const beat of session.chart.beats) {
+        if (beat.time > session.now) break;
+        session.bpm = beat.bpm;
+      }
+      for (const note of session.chart.notes) {
+        if (note.time > session.now) break;
+        if (!note.landed) {
+          note.landed = true;
+          session.seen++;
+          if (settings.vibration && navigator.maxTouchPoints > 0 && coarsePointer.matches) {
+            try { navigator.vibrate?.(CONFIG.timing.vibrate); } catch { /* Optional mobile feedback. */ }
+          }
+        }
+        if (session.mode === 'score' && note.status === 'ready' && session.now > note.time + goodWindow(session)) {
+          judge(session, note, 'Miss', session.now);
+        }
+      }
+      for (const note of Object.values(session.holding)) updateHold(session, note, session.now);
+      renderRun();
+      if (session.now >= session.chart.end) {
+        finishLevel();
+        return;
+      }
+      if (settings.rest === 'timed' && restTime >= CONFIG.timing.rest) {
+        restTime = 0;
+        pauseGame(true, false);
+      }
+      if (session.bonus) retireChart(session.chart, session.now - CONFIG.timing.retire);
+    }
+    function retireChart(chart, before) {
+      while (chart.notes.length && chart.notes[0].end < before) chart.notes.shift();
+      while (chart.beats.length > 1 && chart.beats[1].time < before) chart.beats.shift();
+      while (chart.audio.length && chart.audio[0].time < before) chart.audio.shift();
+    }
+    function pauseGame(rest = false, sync = true) {
+      if (!activeState() || !run || run.frozen) return;
+      if (sync) tickRun();
+      if (!activeState()) return;
+      run.frozen = true;
+      audio.stop();
+      setScreen('paused');
+      showDialog({
+        title: rest ? '抖一抖先' : '已暫停',
+        message: rest ? '鬆一鬆腳趾，抖夠先繼續。如果有抽筋嘅感覺，就停低休息。' : '坐穩，準備好就可以繼續。',
+        buttons: [
+          ['繼續', resumeGame, 'primary'], ['重新開始', () => openLevel(run.index, { tutorial: false })],
+          ...(run.bonus && run.now >= 0 ? [['完成挑戰', () => finishLevel()]] : []),
+          ['返主頁', () => navigate('home')]
+        ]
+      });
+    }
+    function resumeGame() {
+      audio.unlock();
+      hideDialog();
+      for (const note of Object.values(run.holding)) {
+        note.tickAt = run.now;
+        if (!held(note.lane)) note.rearmUntil = run.now + CONFIG.timing.resumeHold;
+      }
+      run.frozen = false;
+      setScreen(run.now < 0 ? 'countdown' : 'playing');
+      anchorClock(run);
+      audio.schedule(run, run.now);
+    }
+    function finishLevel() {
+      audio.stop();
+      clearInput();
+      const session = run;
+      const record = records[session.index];
+      const accuracy = getAccuracy(session) ?? 0;
+      const scoring = session.mode === 'score';
+      const stars = !scoring || accuracy >= CONFIG.scoring.threeStars ? 3 : (accuracy >= CONFIG.scoring.twoStars ? 2 : 1);
+      const newlyUnlocked = !session.bonus && !record.cleared;
+      record.cleared = true;
+      if (scoring) {
+        record.score = Math.max(record.score, session.score);
+        record.stars = Math.max(record.stars, stars);
+      } else {
+        record.followStars = Math.max(record.followStars, stars);
+      }
+      if (session.bonus) record.time = Math.max(record.time, session.now);
+      writeStorage(CONFIG.storage.progress, records);
+      lastResult = { session, accuracy, stars, newlyUnlocked };
+      hideDialog();
+      renderResults();
+      setScreen('results');
+    }
+    function frame(timestamp) {
+      const delta = Math.min(CONFIG.timing.frameCap, Math.max(0, (timestamp - frameAt) / 1000));
+      frameAt = timestamp;
+      if (activeState()) tickRun();
+      if (state === 'howto') tickDemo(delta);
+      requestAnimationFrame(frame);
+    }
+
+    // INPUT — track separate pointer/key sources and require overlapping presses for a chord.
+    const laneSources = { left: new Map(), right: new Map(), both: new Map() };
+    const sourceLane = new Map();
+    const keys = { KeyA: 'left', ArrowLeft: 'left', KeyL: 'right', ArrowRight: 'right', Space: 'both' };
+    const held = (lane) => laneSources[lane].size > 0;
+    const goodWindow = (session) => session.index === 0 ? CONFIG.timing.firstGood : CONFIG.timing.good;
+    const perfectWindow = (session) => session.index === 0 ? CONFIG.timing.firstPerfect : CONFIG.timing.perfect;
+    function getAccuracy(session) {
+      const { Perfect, Good, Miss } = session.hits;
+      const total = Perfect + Good + Miss;
+      return total ? (Perfect + Good * CONFIG.scoring.goodWeight) / total : null;
+    }
+    function judge(session, note, kind, now) {
+      note.status = 'judged';
+      session.hits[kind]++;
+      if (kind === 'Miss') {
+        session.combo = 0;
+        audio.effect('miss');
+      } else {
+        session.score += kind === 'Perfect' ? CONFIG.scoring.perfect : CONFIG.scoring.good;
+        session.combo++;
+        session.maxCombo = Math.max(session.combo, session.maxCombo);
+      }
+      session.feedback[note.lane] = { kind, until: now + CONFIG.timing.feedback };
+    }
+    function pickNote(session, lane, now) {
+      let closest = null;
+      let distance = goodWindow(session);
+      for (const note of session.chart.notes) {
+        if (note.time > now + distance) break;
+        const difference = Math.abs(note.time - now);
+        if (note.lane === lane && note.status === 'ready' && difference <= distance) {
+          closest = note;
+          distance = difference;
+        }
+      }
+      return closest;
+    }
+    function hitNote(session, note, now) {
+      const kind = Math.abs(note.time - now) <= perfectWindow(session) ? 'Perfect' : 'Good';
+      if (note.type !== 'hold') {
+        judge(session, note, kind, now);
+        return;
+      }
+      note.status = 'holding';
+      note.kind = kind;
+      note.tickAt = Math.max(note.time, now);
+      note.sustain = 0;
+      session.holding[note.lane] = note;
+      session.feedback[note.lane] = { kind, until: now + CONFIG.timing.feedback };
+    }
+    function creditHold(session, note, now) {
+      const through = Math.min(now, note.end);
+      if (through <= note.tickAt) return;
+      const before = Math.floor(note.sustain);
+      note.sustain += (through - note.tickAt) * CONFIG.scoring.holdPerSecond;
+      session.score += Math.floor(note.sustain) - before;
+      note.tickAt = through;
+    }
+    function closeHold(session, note, kind, now) {
+      delete session.holding[note.lane];
+      judge(session, note, kind, now);
+    }
+    function updateHold(session, note, now) {
+      if (note.rearmUntil) {
+        if (now >= Math.min(note.rearmUntil, note.end)) closeHold(session, note, 'Miss', now);
+        return;
+      }
+      if (!held(note.lane)) return;
+      creditHold(session, note, now);
+      if (now >= note.end) closeHold(session, note, note.kind, now);
+    }
+    function press(lane, source) {
+      if (!activeState() || run?.frozen || run?.mode !== 'score' || sourceLane.has(source)) return;
+      const now = songTime(run);
+      const wasHeld = held(lane);
+      sourceLane.set(source, lane);
+      const stamp = { time: now, spreadId: null };
+      laneSources[lane].set(source, stamp);
+      if (wasHeld) return;
+      const sustaining = run.holding[lane];
+      if (sustaining) {
+        if (sustaining.rearmUntil) {
+          if (now >= Math.min(sustaining.rearmUntil, sustaining.end)) closeHold(run, sustaining, 'Miss', now);
+          else {
+            sustaining.rearmUntil = null;
+            sustaining.tickAt = Math.max(now, sustaining.time);
+          }
+        }
+        return;
+      }
+      const note = pickNote(run, lane, now);
+      const spread = lane === 'both' ? null : pickNote(run, 'both', now);
+      if (spread && (!note || Math.abs(spread.time - now) <= Math.abs(note.time - now))) {
+        stamp.spreadId = spread.id;
+        const opposite = lane === 'left' ? 'right' : 'left';
+        const pair = [...laneSources[opposite].values()].some((prior) =>
+          prior.spreadId === spread.id && now - prior.time <= CONFIG.timing.chord);
+        if (pair) hitNote(run, spread, now);
+      } else if (note) {
+        hitNote(run, note, now);
+      }
+    }
+    function release(source, cancelled = false) {
+      const lane = sourceLane.get(source);
+      if (!lane) return;
+      sourceLane.delete(source);
+      laneSources[lane].delete(source);
+      const note = run?.holding[lane];
+      if (!note || !activeState() || run.frozen || held(lane)) return;
+      const now = songTime(run);
+      creditHold(run, note, now);
+      const complete = !cancelled && now >= note.end - CONFIG.timing.release;
+      closeHold(run, note, complete ? note.kind : 'Miss', now);
+    }
+    function clearInput() {
+      sourceLane.clear();
+      for (const active of Object.values(laneSources)) active.clear();
+    }
+    $('game').addEventListener('pointerdown', (event) => {
+      if (!activeState() || run?.mode !== 'score' || run.frozen || event.button !== 0) return;
+      const button = event.target.closest('button');
+      if (button && !button.dataset.strike) return;
+      const bounds = $('game').getBoundingClientRect();
+      const lane = button?.dataset.strike || (event.clientX < (bounds.left + bounds.right) / 2 ? 'left' : 'right');
+      // Keep independent contacts even when they move across the split or off the board.
+      if (event.cancelable) event.preventDefault();
+      $('game').setPointerCapture?.(event.pointerId);
+      press(lane, `p${event.pointerId}`);
+    });
+    window.addEventListener('pointerup', (event) => release(`p${event.pointerId}`));
+    window.addEventListener('pointercancel', (event) => release(`p${event.pointerId}`, true));
+    $('game').addEventListener('lostpointercapture', (event) => release(`p${event.pointerId}`, true));
+    for (const button of document.querySelectorAll('[data-strike]')) {
+      button.addEventListener('click', (event) => {
+        if (event.detail !== 0) return;
+        const source = `button-${button.dataset.strike}`;
+        press(button.dataset.strike, source);
+        release(source);
+      });
+    }
+    window.addEventListener('keydown', (event) => {
+      if (event.code === 'Escape' && activeState() && !run?.frozen) {
+        event.preventDefault();
+        if (!event.repeat) pauseGame();
+        return;
+      }
+      const lane = keys[event.code];
+      if (!lane || !activeState() || run?.frozen || run?.mode !== 'score' || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.code === 'Space' && event.target.closest?.('.game-actions')) return;
+      event.preventDefault();
+      if (!event.repeat) press(lane, event.code);
+    });
+    window.addEventListener('keyup', (event) => release(event.code));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        pauseGame(false, false);
+        clearInput();
+      }
+    });
+    window.addEventListener('blur', () => {
+      if (activeState() && !run?.frozen) pauseGame(false, false);
+      clearInput();
+    });
+    document.addEventListener('pointerdown', () => audio.unlock(), { capture: true });
+    document.addEventListener('click', () => audio.unlock(), { capture: true });
+
+    // RENDERING — shared SVG feet and lanes for the game and the how-to demonstration.
+    const toes = [
+      [32, 33, 7, 8], [44, 24, 8, 10], [58, 18, 8, 11], [73, 15, 9, 12], [91, 17, 11, 14]
+    ];
+    function makeFoot(side) {
+      const right = side === 'right';
+      const palette = right ? '--skin:#f4bca4;--shade:#e8977e;--sole:#934535;--nail:#ffe5d7' : '--skin:#f1ccaa;--shade:#dbad85;--sole:#805434;--nail:#fff1dd';
+      return `<svg class="foot" viewBox="0 0 124 106" aria-hidden="true" style="${palette}">
+        <ellipse cx="62" cy="98" rx="35" ry="5" fill="#38564b" opacity=".14"/>
+        <g class="foot-art" ${right ? 'transform="translate(124 0) scale(-1 1)"' : ''}>
+          <path class="outline" d="M31 32C31 24 45 20 57 21C70 17 88 20 96 29C102 35 100 47 94 53C85 63 80 69 79 79C79 91 74 99 62 99C47 100 40 92 41 81C42 70 44 66 39 58C30 49 27 41 31 32Z" fill="var(--skin)"/>
+          <path d="M32 49C40 44 49 47 51 52C53 59 50 65 47 70C46 62 38 59 32 49ZM76 77C76 88 72 94 65 96C56 98 48 94 45 89C56 92 68 91 76 77Z" fill="var(--shade)" opacity=".6"/>
+          <path d="M45 42C57 37 72 37 84 41" fill="none" stroke="var(--sole)" opacity=".35" stroke-width="1.5" stroke-linecap="round"/>
+          ${toes.map(([x,y,rx,ry]) => `<g class="toe" style="transform-origin:${x}px ${y + ry}px">
+            <ellipse class="outline" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="var(--skin)"/>
+            <ellipse cx="${x}" cy="${y - ry * .28}" rx="${rx * .54}" ry="${ry * .4}" fill="var(--nail)" opacity=".9"/>
+          </g>`).join('')}
+        </g>
+        <text class="foot-name" x="${right ? 61 : 63}" y="76">${right ? '右' : '左'}</text>
+      </svg>`;
+    }
+    for (const slot of document.querySelectorAll('[data-foot]')) slot.innerHTML = makeFoot(slot.dataset.foot);
+    function makeField(element) {
+      element.innerHTML = `<div class="drop-space">
+        <div class="lane left"></div><div class="lane right"></div><div class="landing-line"></div>
+        ${sides.slice(0, 2).map((side) => `<div class="field-foot ${side}">${makeFoot(side)}</div>
+          <div class="ring ${side}"><svg class="ring-progress" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="46"/>
+            <circle class="hold-arc" cx="50" cy="50" r="46" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 50 50)"/>
+          </svg></div>`).join('')}
+        <div class="cue-layer"></div>
+        ${sides.map((side) => `<span class="judgement ${side}" hidden></span>`).join('')}
+      </div><div class="action-banner" hidden></div><div class="countdown" hidden></div>`;
+      const part = (selector) => element.querySelector(selector);
+      return {
+        element, drop: part('.drop-space'), layer: part('.cue-layer'), countdown: part('.countdown'), banner: part('.action-banner'),
+        nodes: new Map(), feet: {}, judgements: Object.fromEntries(sides.map((side) => [side, part(`.judgement.${side}`)])),
+        toes: { left: element.querySelectorAll('.field-foot.left .toe'), right: element.querySelectorAll('.field-foot.right .toe') },
+        rings: { left: part('.ring.left'), right: part('.ring.right') },
+        holdArcs: { left: part('.ring.left .hold-arc'), right: part('.ring.right .hold-arc') }, width: 0
+      };
+    }
+    const gameField = makeField($('playfield'));
+    const demoField = makeField($('demo-field'));
+    const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const coarsePointer = window.matchMedia('(any-pointer: coarse)');
+    function setText(element, text) {
+      const value = String(text);
+      if (element.textContent !== value) element.textContent = value;
+    }
+    function makeCue(field, note) {
+      const element = document.createElement('div');
+      element.className = `cue ${note.lane}`;
+      const shape = document.createElement('div');
+      shape.className = `cue-shape ${note.type}`;
+      element.append(shape);
+      if (note.type === 'spread') {
+        shape.innerHTML = `<span class="spread-arrow">‹</span>${labels.spread}<span class="spread-arrow">›</span>`;
+      } else {
+        if (note.type === 'hold') shape.innerHTML = '<span class="hold-head">屈</span>';
+        const label = document.createElement('span');
+        label.className = 'cue-label';
+        label.textContent = labels[note.type === 'dot' ? note.lane : 'hold'];
+        element.append(label);
+      }
+      field.layer.append(element);
+      const cue = { element, shape };
+      field.nodes.set(note.id, cue);
+      return cue;
+    }
+    function resetField(field) {
+      field.layer.replaceChildren();
+      field.nodes.clear();
+      field.banner.hidden = true;
+      field.countdown.hidden = true;
+      for (const tag of Object.values(field.judgements)) tag.hidden = true;
+      for (const lane of ['left', 'right']) {
+        poseFoot(field, lane, '', 0, false);
+        field.rings[lane].removeAttribute('data-hold');
+      }
+    }
+    function poseFoot(field, lane, action, amount, pressed) {
+      const ring = field.rings[lane];
+      const reduced = settings.reduced || lessMotion.matches;
+      const transformAmount = reduced && amount > 0 ? 1 : amount;
+      const pose = `${action}:${transformAmount.toFixed(3)}:${pressed}:${reduced}`;
+      if (field.feet[lane] === pose) return;
+      field.feet[lane] = pose;
+      if (action) ring.dataset.action = action;
+      else delete ring.dataset.action;
+      ring.toggleAttribute('data-pressed', pressed);
+      field.toes[lane].forEach((toe, index) => {
+        const fan = index - 2;
+        if (action === 'spread') toe.style.transform = `translate(${fan * 2.4 * transformAmount}px,${-Math.abs(fan) * transformAmount}px) rotate(${fan * 9 * transformAmount}deg)`;
+        else if (action === 'curl') toe.style.transform = `translateY(${5 * transformAmount}px) scaleY(${1 - .39 * transformAmount})`;
+        else toe.style.removeProperty('transform');
+      });
+    }
+    function drawBoard(field, notes, now, speed, showInput = false) {
+      const baseFall = CONFIG.timing.fall / speed;
+      const height = field.drop.clientHeight;
+      const width = field.element.clientWidth;
+      field.element.classList.toggle('gentle-motion', settings.reduced || lessMotion.matches);
+      if (field.width !== width) {
+        field.width = width;
+        field.element.style.setProperty('--spread-width', `${width * .64}px`);
+      }
+      const noteIds = new Set();
+      const poses = {};
+      for (const note of notes) {
+        const elapsed = now - note.time;
+        if (elapsed < -baseFall) break;
+        const fall = note.fall ?? baseFall;
+        if (now < (note.type === 'hold' ? note.end : note.time) && elapsed >= -fall) {
+          const { element, shape } = field.nodes.get(note.id) ?? makeCue(field, note);
+          const y = height * (1 + Math.min(0, elapsed) / fall);
+          element.style.transform = `translateY(${y}px)`;
+          if (note.type === 'hold') {
+            const body = Math.max(0, (note.end - Math.max(now, note.time)) * height / fall);
+            shape.style.height = `calc(var(--cue) + ${body}px)`;
+          }
+          noteIds.add(note.id);
+        }
+        const duration = note.type === 'hold' ? note.end - note.time + CONFIG.timing.poseOut : CONFIG.timing.cuePose;
+        if (elapsed < 0 || elapsed >= duration) continue;
+        const amount = Math.min(1, (elapsed + CONFIG.timing.poseLead) / CONFIG.timing.poseIn, (duration - elapsed) / CONFIG.timing.poseOut);
+        const pose = { action: note.type === 'spread' ? 'spread' : 'curl', amount, note };
+        if (note.lane === 'both') poses.left = poses.right = pose;
+        else poses[note.lane] = pose;
+      }
+      for (const [id, cue] of field.nodes) {
+        if (noteIds.has(id)) continue;
+        cue.element.remove();
+        field.nodes.delete(id);
+      }
+      const actionNames = new Set();
+      for (const lane of ['left', 'right']) {
+        const pose = poses[lane];
+        const note = pose?.note;
+        const hold = note?.type === 'hold';
+        field.rings[lane].toggleAttribute('data-hold', hold);
+        if (hold) {
+          const remaining = Math.max(0, note.end - now) / (note.end - note.time);
+          field.holdArcs[lane].setAttribute('stroke-dashoffset', remaining.toFixed(3));
+        }
+        if (note) actionNames.add(labels[note.type === 'dot' ? lane : note.type]);
+        poseFoot(field, lane, pose?.action || '', pose?.amount || 0, showInput && (held(lane) || held('both')));
+      }
+      field.banner.hidden = !actionNames.size;
+      field.banner.dataset.lane = poses.left?.action === 'spread' ? 'both' : (poses.right && !poses.left ? 'right' : 'left');
+      setText(field.banner, [...actionNames].join('　'));
+    }
+    function renderRun() {
+      const { chart, now, score, combo, speed, mode, bonus } = run;
+      drawBoard(gameField, chart.notes, now, speed, mode === 'score');
+      gameField.countdown.hidden = now >= 0;
+      setText(gameField.countdown, Math.max(1, Math.ceil(-now)));
+      for (const lane of sides) {
+        const tag = gameField.judgements[lane];
+        const feedback = run.feedback[lane];
+        tag.hidden = mode !== 'score' || !feedback || feedback.until < now;
+        if (!tag.hidden) {
+          tag.dataset.kind = feedback.kind;
+          const marks = { Perfect: '✓', Good: '◈', Miss: '×' };
+          setText(tag, `${marks[feedback.kind]} ${feedback.kind}`);
+        }
+      }
+      for (const button of $('play-controls').children) button.toggleAttribute('data-pressed', held(button.dataset.strike));
+      const accuracy = getAccuracy(run);
+      setText($('score'), numberLabel.format(score));
+      setText($('combo'), combo);
+      setText($('accuracy'), accuracy === null ? '—' : `${Math.round(accuracy * 100)}%`);
+      setText($('cue-count'), bonus ? `跟到第 ${run.seen} 拍` : `已跟 ${run.seen} ／ ${chart.total} 個提示`);
+      setText($('encouragement'), run.seen >= 12 ? '跟得好，慢慢嚟' : '慢慢跟住做');
+      const progress = $('progress');
+      progress.setAttribute('aria-label', bonus ? '加速段落進度' : '關卡進度');
+      const segment = (run.level.tempoEvery || CONFIG.beatsPerBlock) * 60 / run.bpm;
+      if (bonus) {
+        const index = Math.max(0, chart.beats.findLastIndex((beat) => beat.time <= now));
+        const beat = chart.beats[index];
+        progress.value = Math.max(0, (now - beat.time + beat.phase * 60 / run.bpm) / segment);
+      } else {
+        progress.value = Math.max(0, now / chart.end);
+      }
+      setText($('game-time'), bonus ? timeLabel(now) : `${timeLabel(now)} / ${timeLabel(chart.end)}`);
+      setText($('game-tempo'), `${Math.round(run.bpm)} BPM`);
+    }
+
+    const demo = {
+      type: 'dot', time: 0, notes: [],
+      info: {
+        dot: '圓點到圈嗰刻，屈一下嗰邊嘅腳趾。睇個圓點由左邊換到右邊。',
+        hold: '長條頭到圈就屈住。等圓圈填滿、長條尾過咗先放鬆腳趾。',
+        spread: '紫色闊條一到圈，就同時擘開左腳同右腳嘅腳趾。'
+      }
+    };
+    function selectDemo(type) {
+      demo.type = type;
+      demo.time = 0;
+      const example = (id, lane, time, end = time) => ({ id, type, lane, time, end });
+      const { demoFirst, demoSecond, demoHold } = CONFIG.timing;
+      const demonstrations = {
+        dot: [example(0, 'left', demoFirst), example(1, 'right', demoSecond)],
+        hold: [example(0, 'left', demoFirst, demoFirst + demoHold)],
+        spread: [example(0, 'both', demoFirst), example(1, 'both', demoSecond)]
+      };
+      demo.notes = demonstrations[type];
+      $('demo-info').textContent = demo.info[type];
+      for (const button of document.querySelectorAll('[data-demo]')) button.setAttribute('aria-pressed', String(button.dataset.demo === type));
+      resetField(demoField);
+    }
+    function tickDemo(delta) {
+      demo.time = (demo.time + delta) % CONFIG.timing.demoLoop;
+      drawBoard(demoField, demo.notes, demo.time, 1);
+    }
+
+    // UI screens — navigation, focus, settings, pause/tutorial overlays and results.
+    const screenNames = ['home', 'howto', 'levels', 'settings', 'game', 'results'];
+    function setScreen(next) {
+      const previous = state;
+      state = next;
+      const game = activeState() || next === 'paused';
+      const screen = game ? 'game' : next;
+      const wasGame = previous === 'playing' || previous === 'countdown' || previous === 'paused';
+      for (const name of screenNames) $(name).hidden = name !== screen;
+      document.body.classList.toggle('playing-screen', game);
+      if (!game || !wasGame) window.scrollTo(0, 0);
+      $(`${screen}-title`).focus({ preventScroll: true });
+    }
+    function navigate(next) {
+      audio.stop();
+      hideDialog();
+      clearInput();
+      run = null;
+      if (next === 'home') renderHome();
+      if (next === 'levels') renderLevels();
+      if (next === 'howto') selectDemo('dot');
+      setScreen(next);
+    }
+    let dialogReturn = null;
+    function showDialog({ title, message, symbol, hold, buttons }) {
+      if ($('overlay').hidden) dialogReturn = document.activeElement;
+      $('dialog-title').textContent = title;
+      $('dialog-description').textContent = message;
+      $('dialog-symbol').hidden = !symbol;
+      $('dialog-symbol').classList.toggle('hold', Boolean(hold));
+      $('dialog-symbol').textContent = symbol || '';
+      $('dialog-buttons').replaceChildren();
+      for (const [text, action, kind] of buttons) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `button ${kind || ''}`;
+        button.textContent = text;
+        button.addEventListener('click', action);
+        $('dialog-buttons').append(button);
+      }
+      $('overlay').hidden = false;
+      $('app').inert = true;
+      $('dialog-title').focus({ preventScroll: true });
+    }
+    function hideDialog() {
+      if ($('overlay').hidden) return;
+      $('overlay').hidden = true;
+      $('app').inert = false;
+      if (dialogReturn?.isConnected) dialogReturn.focus({ preventScroll: true });
+      dialogReturn = null;
+    }
+    $('overlay').addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state === 'settings') {
+        hideDialog();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const buttons = $('dialog-buttons').children;
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === $('dialog-title'))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+    function renderHome() {
+      const mainRecords = records.slice(0, bonusIndex);
+      const cleared = mainRecords.filter((record) => record.cleared).length;
+      $('home-cleared').textContent = `已完成 ${cleared} ／ ${bonusIndex} 關`;
+      $('home-segments').innerHTML = mainRecords.map((record) => `<span class="${record.cleared ? 'filled' : ''}"></span>`).join('');
+      const best = Math.max(...records.map((record) => record.score));
+      $('home-best').textContent = best ? `計分模式最高分 ${numberLabel.format(best)}` : '計分模式最高分 —';
+    }
+    const starsLabel = (count) => '★'.repeat(count) + '☆'.repeat(3 - count);
+    function renderLevels() {
+      $('level-list').replaceChildren();
+      CONFIG.levels.forEach((level, index) => {
+        const locked = !unlocked(index);
+        const record = records[index];
+        const bonus = index === bonusIndex;
+        const stars = settings.mode === 'score' ? record.stars : record.followStars;
+        const best = record.score ? `最高 ${numberLabel.format(record.score)} 分` : '';
+        const time = record.time ? `最長 ${timeLabel(record.time)}` : '';
+        const status = locked ? '<span>未解鎖</span>' :
+          `${stars ? `<span class="stars" aria-label="${stars} 粒星">${starsLabel(stars)}</span>` : `<span>${record.cleared ? '已完成' : '可遊玩'}</span>`}
+          ${bonus && time ? `<span>${time}</span>` : ''}${best ? `<span>${best}</span>` : ''}`;
+        const button = document.createElement('button');
+        button.className = 'panel level-card';
+        button.type = 'button';
+        button.disabled = locked;
+        button.innerHTML = `<span class="level-icon">${locked ? icon('lock') : (bonus ? '↗' : index + 1)}</span>
+          <span><strong>${level.title}</strong><small>${level.brief}</small></span><span class="level-detail">${status}</span>`;
+        button.addEventListener('click', () => openLevel(index));
+        $('level-list').append(button);
+      });
+    }
+    function applySettings() {
+      document.body.classList.toggle('large-cues', settings.cueSize === 'large');
+      document.body.classList.toggle('high-contrast', settings.contrast);
+      document.body.classList.toggle('hide-foot-labels', !settings.labels);
+      audio.setVolume();
+    }
+    function buildSettings() {
+      for (const [key, name, control] of CONFIG.settings) {
+        const id = `setting-${key}`;
+        const row = document.createElement('div');
+        row.className = 'panel setting-row';
+        const options = Array.isArray(control) ? control : null;
+        let input;
+        if (options) input = `<select id="${id}">${options.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select>`;
+        else if (control === 'toggle') input = `<label class="switch"><input type="checkbox" id="${id}"><span aria-hidden="true"></span></label>`;
+        else input = `<div class="volume"><input type="range" min="0" max="100" step="1" id="${id}"><output for="${id}">${settings[key]}%</output></div>`;
+        row.innerHTML = `<label for="${id}">${name}</label>${input}`;
+        const widget = row.querySelector(`#${id}`);
+        if (control === 'toggle') widget.checked = settings[key];
+        else widget.value = String(settings[key]);
+        widget.addEventListener(control === 'range' ? 'input' : 'change', () => {
+          if (options) settings[key] = options[widget.selectedIndex][0];
+          else if (control === 'toggle') settings[key] = widget.checked;
+          else {
+            settings[key] = widget.valueAsNumber;
+            row.querySelector('output').value = `${settings[key]}%`;
+          }
+          if (key === 'rest') restTime = 0;
+          applySettings();
+          writeStorage(CONFIG.storage.settings, settings);
+        });
+        $('settings-list').append(row);
+      }
+    }
+    function renderResults() {
+      const { session, accuracy, stars, newlyUnlocked } = lastResult;
+      const { index, level, mode, score, maxCombo, hits, bonus, now, seen, chart } = session;
+      $('results-title').textContent = bonus ? '挑戰完成' : '完成關卡';
+      $('result-level').textContent = level.title;
+      $('result-stars').textContent = starsLabel(stars);
+      $('result-stars').setAttribute('aria-label', `${stars} 粒星`);
+      $('result-message').textContent = mode === 'follow' ? '做得好，慢慢有節奏！' : '做得好，繼續跟自己嘅節奏！';
+      $('result-unlock').hidden = !newlyUnlocked;
+      $('result-unlock').textContent = newlyUnlocked ? `已解鎖「${CONFIG.levels[index + 1].title}」` : '';
+      const metrics = mode === 'score' ? [
+        ['分數', numberLabel.format(score)], ['最高連擊', maxCombo], ['準確率', `${Math.round(accuracy * 100)}%`],
+        ['Perfect', hits.Perfect], ['Good', hits.Good], ['Miss', hits.Miss]
+      ] : [['已跟提示', bonus ? seen : `${seen} ／ ${chart.total}`]];
+      if (bonus) {
+        metrics.push(['挑戰時間', timeLabel(now)], ['最長時間', timeLabel(records[index].time)]);
+        if (mode === 'score') metrics.push(['最高分', numberLabel.format(records[index].score)]);
+      }
+      $('result-metrics').classList.toggle('scored', mode === 'score');
+      $('result-metrics').innerHTML = metrics.map(([key, value]) => `<div><span>${key}</span><strong>${value}</strong></div>`).join('');
+      $('rest-note').textContent = settings.rest === 'level' ? '可以抖一抖先再玩。如果腳趾有抽筋嘅感覺，就停低休息。' : '準備好先繼續。';
+      $('next-level').hidden = bonus;
+      $('result-actions').classList.toggle('no-next', bonus);
+    }
+
+    for (const button of document.querySelectorAll('[data-go]')) button.addEventListener('click', () => navigate(button.dataset.go));
+    for (const button of document.querySelectorAll('[data-demo]')) button.addEventListener('click', () => selectDemo(button.dataset.demo));
+    $('start-game').addEventListener('click', () => {
+      const incomplete = records.slice(0, bonusIndex).findIndex((record) => !record.cleared);
+      openLevel(incomplete === -1 ? bonusIndex : incomplete);
+    });
+    $('pause-game').addEventListener('click', () => pauseGame());
+    $('finish-bonus').addEventListener('click', () => {
+      if (state !== 'playing' || !run.bonus) return;
+      tickRun();
+      if (activeState() || state === 'paused') finishLevel();
+    });
+    $('next-level').addEventListener('click', () => openLevel(lastResult.session.index + 1));
+    $('replay').addEventListener('click', () => openLevel(lastResult.session.index, { tutorial: false }));
+    $('reset-progress').addEventListener('click', () => showDialog({
+      title: '重置進度？',
+      message: '會清除已解鎖嘅關卡、星星同紀錄。你嘅遊戲設定會保留。',
+      buttons: [['取消', hideDialog, 'primary'], ['確認重置', () => {
+        records = CONFIG.levels.map(() => ({ cleared: false, score: 0, stars: 0, followStars: 0, time: 0 }));
+        restTime = 0;
+        writeStorage(CONFIG.storage.progress, records);
+        $('settings-status').textContent = '遊戲進度已重置。';
+        hideDialog();
+      }, 'danger']]
+    }));
+
+    applySettings();
+    buildSettings();
+    renderHome();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
